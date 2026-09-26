@@ -4,6 +4,7 @@ import { useSignal, useComputed } from "@preact/signals";
 import api from "../api";
 import { scrollto, to } from "../utils";
 import { useI18n } from "../i18n";
+import { UI_SIZE_MIN, UI_SIZE_MAX } from "../models/settings";
 import type { AppSettings } from "../models/settings";
 import type { AppRegistry } from "../models/registry";
 import type { AppColumns } from "../models/columns";
@@ -225,6 +226,14 @@ export default function ColumnFeedList({
       <div className="feed-list-header px-2 py-1 d-flex justify-content-between gap-2">
         <DropdownApp
           settings={settings}
+          onUISizeChange={delta => {
+            const size = +(settings.values.ui_size.value + 0.1 * delta).toFixed(1);
+            settings.update({ ui_size: Math.min(Math.max(UI_SIZE_MIN, size), UI_SIZE_MAX) });
+            document.documentElement.style.setProperty(
+              "--v-ui-scale",
+              String(settings.values.ui_size.value),
+            );
+          }}
           onShowShortcuts={onShowShortcuts}
           requiresAuth={requiresAuth}
           onLogout={logout}
