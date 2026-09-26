@@ -8,7 +8,7 @@ import Icon from "../components/Icon";
 import ToastContainer, { showToast } from "../components/Toast";
 import ColumnItemView from "../components/ColumnItemView";
 import type { ColumnItemViewHandle } from "../components/ColumnItemView";
-import ColumnItemList, { resizeItemList } from "../components/ColumnItemList";
+import ColumnItemList from "../components/ColumnItemList";
 import Drag from "../components/Drag";
 import ColumnFeedList from "../components/ColumnFeedList";
 import Filters from "../components/Filters";
@@ -19,6 +19,7 @@ import type { Theme } from "../models/settings";
 import { RegistryModel } from "../models/registry";
 import { ItemListModel } from "../models/itemlist";
 import { FiltersModel } from "../models/filters";
+import { ColumnsModel } from "../models/columns";
 
 const THEME_COLORS: Record<string, string> = {
   night: "#0e0e0e",
@@ -47,6 +48,7 @@ export default function App() {
   const itemList = useModel(() => new ItemListModel(settings, registry, showErrorToast));
   const itemModel = itemList.item;
   const filters = useModel(() => new FiltersModel(settings, registry, itemList, showErrorToast));
+  const columns = useModel(() => new ColumnsModel(settings));
 
   // Theme meta tag
   const updateMetaTheme = useCallback((themeName: Theme) => {
@@ -131,6 +133,7 @@ export default function App() {
         settings={settings}
         registry={registry}
         filters={filters}
+        columns={columns}
         selectedFeedId={itemModel.selectedFeedId}
         requiresAuth={Boolean(window.app?.requiresAuth)}
         handleRef={feedListRef}
@@ -139,6 +142,7 @@ export default function App() {
       <ColumnItemList
         settings={settings}
         registry={registry}
+        columns={columns}
         itemList={itemList}
         filters={filters}
       />
@@ -162,10 +166,7 @@ export default function App() {
           onChanged={filters.changed}
           onClose={filters.close}
           listHandle={
-            <Drag
-              width={settings.values.item_list_width.value}
-              onResize={w => resizeItemList(settings, w)}
-            />
+            <Drag onResize={columns.resizeItemList} onReset={() => columns.resizeItemList(300)} />
           }
         />
       )}

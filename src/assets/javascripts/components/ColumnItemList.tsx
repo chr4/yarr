@@ -7,6 +7,7 @@ import { scrollto, to } from "../utils";
 import { useI18n } from "../i18n";
 import type { AppSettings } from "../models/settings";
 import type { AppRegistry } from "../models/registry";
+import type { AppColumns } from "../models/columns";
 import type { AppItemList } from "../models/itemlist";
 import type { AppFilters } from "../models/filters";
 import type { Feed, Folder, Item } from "../api-types";
@@ -23,6 +24,7 @@ import { showToast } from "./Toast";
 interface ColumnItemListProps {
   settings: AppSettings;
   registry: AppRegistry;
+  columns: AppColumns;
   itemList: AppItemList;
   filters: AppFilters;
 }
@@ -126,14 +128,10 @@ function RowExpandable({
   );
 }
 
-// also used by the filter list, which shares the item list's width
-export const resizeItemList = (settings: AppSettings, w: number) => {
-  settings.update({ item_list_width: Math.min(Math.max(200, w), 700) });
-};
-
 export default function ColumnItemList({
   settings,
   registry,
+  columns,
   itemList,
   filters,
 }: ColumnItemListProps) {
@@ -301,10 +299,7 @@ export default function ColumnItemList({
       }`}
       style={isTwoColumn ? undefined : { width: `${settings.values.item_list_width.value}px` }}>
       {!isTwoColumn && (
-        <Drag
-          width={settings.values.item_list_width.value}
-          onResize={w => resizeItemList(settings, w)}
-        />
+        <Drag onResize={columns.resizeItemList} onReset={() => columns.resizeItemList(300)} />
       )}
       <div className="px-2 py-1 d-flex gap-1 align-items-center">
         <Tooltip label={t("show_feeds")} className="d-md-none">
