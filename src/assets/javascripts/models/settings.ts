@@ -10,6 +10,9 @@ export type Theme = "system" | "light" | "sepia" | "night";
 export type ThemeFont = "" | "serif" | "monospace";
 export type Layout = "3column" | "2column";
 
+export const UI_SIZE_MIN = 0.8;
+export const UI_SIZE_MAX = 1.6;
+
 export const SettingsModel = createModel(
   (initial: Partial<Settings> = {}, onError?: (err: Error, key: TranslationKey) => void) => {
     const values = {
@@ -21,6 +24,7 @@ export const SettingsModel = createModel(
       theme_name: signal<Theme>((initial.theme_name as Theme) || "system"),
       theme_font: signal<ThemeFont>((initial.theme_font as ThemeFont) || ""),
       theme_size: signal<number>(initial.theme_size || 1),
+      ui_size: signal<number>(initial.ui_size || 1),
       refresh_rate: signal<number>(initial.refresh_rate || 0),
       language: signal<Lang>((initial.language as Lang) || "en"),
       layout: signal<Layout>((initial.layout as Layout) || '3column'),
