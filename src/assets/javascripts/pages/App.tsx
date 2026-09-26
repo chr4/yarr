@@ -16,6 +16,7 @@ import { SettingsModel } from "../models/settings";
 import type { Theme } from "../models/settings";
 import { RegistryModel } from "../models/registry";
 import { ItemListModel } from "../models/itemlist";
+import { ColumnsModel } from "../models/columns";
 
 const THEME_COLORS: Record<string, string> = {
   night: "#0e0e0e",
@@ -43,6 +44,7 @@ export default function App() {
   const registry = useModel(() => new RegistryModel(showErrorToast));
   const itemList = useModel(() => new ItemListModel(settings, registry, showErrorToast));
   const itemModel = itemList.item;
+  const columns = useModel(() => new ColumnsModel(settings));
 
   // Theme meta tag
   const updateMetaTheme = useCallback((themeName: Theme) => {
@@ -123,12 +125,18 @@ export default function App() {
       <ColumnFeedList
         settings={settings}
         registry={registry}
+        columns={columns}
         selectedFeedId={itemModel.selectedFeedId}
         requiresAuth={Boolean(window.app?.requiresAuth)}
         handleRef={feedListRef}
         onShowShortcuts={() => (showModal.value = "shortcuts")}
       />
-      <ColumnItemList settings={settings} registry={registry} itemList={itemList} />
+      <ColumnItemList
+        settings={settings}
+        registry={registry}
+        columns={columns}
+        itemList={itemList}
+      />
       <ColumnItemView
         settings={settings}
         registry={registry}

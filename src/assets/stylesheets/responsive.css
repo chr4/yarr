@@ -78,7 +78,7 @@
 /* shared mobile + tablet */
 @media (width < 992px) {
   .drag {
-    cursor: default;
+    display: none;
   }
   .c-button-pill,
   .c-search input {
@@ -152,8 +152,7 @@
     left: 0 !important;
   }
   #col-feed-list.is-collapsed #feed-list-scroll > *,
-  #col-feed-list.is-collapsed .feed-list-loading > :not(.c-spinner),
-  #col-feed-list.is-collapsed .drag {
+  #col-feed-list.is-collapsed .feed-list-loading > :not(.c-spinner) {
     display: none !important;
   }
 }

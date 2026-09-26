@@ -6,6 +6,7 @@ import { scrollto, to } from "../utils";
 import { useI18n } from "../i18n";
 import type { AppSettings } from "../models/settings";
 import type { AppRegistry } from "../models/registry";
+import type { AppColumns } from "../models/columns";
 import type { DropdownHandle } from "./Dropdown";
 import type { Feed, Folder } from "../api-types";
 import Drag from "./Drag";
@@ -32,6 +33,7 @@ type FeedTreeNode = TreeFolderNode | TreeFeedNode;
 interface ColumnFeedListProps {
   settings: AppSettings;
   registry: AppRegistry;
+  columns: AppColumns;
   selectedFeedId: Signal<number | null>;
   requiresAuth: boolean;
   handleRef: { current: ColumnFeedListHandle | null };
@@ -45,6 +47,7 @@ export interface ColumnFeedListHandle {
 export default function ColumnFeedList({
   settings,
   registry,
+  columns,
   selectedFeedId,
   requiresAuth,
   handleRef,
@@ -65,10 +68,6 @@ export default function ColumnFeedList({
     const [type, guid] = (settings.values.feed.value || "").split(":", 2);
     return type === "folder" ? registry.foldersById.value[Number(guid)] || null : null;
   });
-
-  const resizeFeedList = (w: number) => {
-    settings.update({ feed_list_width: Math.min(Math.max(200, w), 700) });
-  };
 
   const mustHideFolder = (folder: Folder) =>
     Boolean(
@@ -222,7 +221,7 @@ export default function ColumnFeedList({
         settings.values.feed_list_collapsed.value ? "is-collapsed" : ""
       }`}
       style={{ width: `${settings.values.feed_list_width.value}px` }}>
-      <Drag width={settings.values.feed_list_width.value} onResize={resizeFeedList} />
+      <Drag onResize={columns.resizeFeedList} onReset={columns.resetFeedList} />
       <div className="feed-list-header px-2 py-1 d-flex justify-content-between gap-2">
         <DropdownApp
           settings={settings}
