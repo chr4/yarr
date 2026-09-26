@@ -90,6 +90,8 @@ export const ItemListModel = createModel(
     const search = signal("");
     const resetCount = signal(0);
     const selectedId = signal<number | null>(null);
+    // new items fetched in the background, for the list to add where it sees fit
+    const pending = signal<Item[]>([]);
 
     let activeReq = 0;
 
@@ -164,6 +166,51 @@ export const ItemListModel = createModel(
       return true;
     }
 
+    // same order as the server: by date, then by id
+    function compareItems(a: Item, b: Item): number {
+      const diff = Date.parse(a.date) - Date.parse(b.date) || a.id - b.id;
+      return settings.values.sort_newest_first.value ? -diff : diff;
+    }
+
+    // fetch the new items without resetting the list,
+    // so that the scroll position, selection and loaded pages are kept
+    async function mergeNew() {
+      if (settings.values.feed.value === null || loading.value) return;
+      if (!items.value.length) return load(true);
+
+      const query = buildQuery();
+      const [err, data] = await to(api.items.list(query));
+      if (err || loading.value) return;
+      if (JSON.stringify(query) !== JSON.stringify(buildQuery())) return;
+
+      const known = new Set(items.value.concat(pending.value).map(i => i.id));
+      const fresh = data.list.filter(i => !known.has(i.id));
+      // the whole first page is new, there may be a gap to the loaded items
+      if (data.has_more && fresh.length === data.list.length) return load(true);
+
+      // items sorted after the last loaded one arrive with the next page
+      const last = items.value[items.value.length - 1];
+      const added = hasMore.value ? fresh.filter(i => compareItems(i, last) < 0) : fresh;
+      if (added.length) pending.value = pending.value.concat(added);
+
+      // new items beyond the first page of a fully loaded list
+      if (!hasMore.value && data.has_more) {
+        hasMore.value = true;
+        void load(false);
+      }
+    }
+
+    // add pending items to the list, in order
+    function insertPending(insert: Item[]) {
+      pending.value = pending.value.filter(i => !insert.includes(i));
+      items.value = items.value.concat(insert).sort(compareItems);
+    }
+
+    // the feed stats changed on the server, e.g. by a refresh in the background
+    effect(() => {
+      if (registry.statsUpdates.value) untracked(() => void mergeNew());
+    });
+
     function setStatus(id: number, status: ItemStatus) {
       items.value = items.value.map(i => (i.id === id ? { ...i, status } : i));
     }
@@ -236,6 +283,8 @@ export const ItemListModel = createModel(
       search,
       resetCount,
       selectedId,
+      pending,
+      insertPending,
       navigate,
       canPrev,
       canNext,

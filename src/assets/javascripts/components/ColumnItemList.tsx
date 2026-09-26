@@ -1,4 +1,4 @@
-import { useComputed } from "@preact/signals";
+import { effect, untracked, useComputed } from "@preact/signals";
 import type { Signal } from "@preact/signals";
 import type { RefObject } from "preact";
 import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
@@ -168,6 +168,30 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
     io.observe(target);
     return () => io.disconnect();
   }, [itemList, itemList.items.value.length, itemList.loading.value]);
+
+  // add the new items fetched in the background, keeping the topmost visible entry in place when
+  // items are added above it
+  useEffect(
+    () =>
+      effect(() => {
+        const added = itemList.pending.value;
+        if (!added.length) return;
+        untracked(() => {
+          const el = itemListRef.current;
+          const anchor =
+            el &&
+            Array.from(el.children as HTMLCollectionOf<HTMLElement>).find(
+              c => c.offsetTop + c.offsetHeight > el.scrollTop,
+            );
+          const anchorTop = anchor?.offsetTop ?? 0;
+          itemList.insertPending(added);
+          setTimeout(() => {
+            if (el && anchor && el.scrollTop > 0) el.scrollTop += anchor.offsetTop - anchorTop;
+          }, 0);
+        });
+      }),
+    [itemList],
+  );
 
   // Scroll to the selected item
   useLayoutEffect(() => {
