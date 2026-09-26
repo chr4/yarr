@@ -30,7 +30,7 @@ interface RowProps {
   selected: Signal<number | null>;
   feedTitle?: string;
   language: string;
-  rowRef: RefObject<HTMLDivElement | null>;
+  rowRef: RefObject<HTMLAnchorElement | null>;
 }
 
 interface RowExpandableProps extends RowProps {
@@ -40,16 +40,28 @@ interface RowExpandableProps extends RowProps {
   handleRef: { current: ColumnItemViewHandle | null };
 }
 
+// a plain click selects the item (or unselects it again); modifier clicks (ctrl/cmd/shift) open
+// the link natively
+function selectItem(e: MouseEvent, item: Item, selected: Signal<number | null>) {
+  if (item.link && (e.ctrlKey || e.metaKey || e.shiftKey)) return;
+  e.preventDefault();
+  selected.value = selected.value === item.id ? null : item.id;
+}
+
 function Row({ item, selected, feedTitle, language, rowRef }: RowProps) {
   const { t } = useI18n();
 
   return (
-    <div
+    <a
       ref={selected.value === item.id ? rowRef : undefined}
       className="c-listitem d-flex flex-column user-select-none"
+      href={item.link || undefined}
+      target="_blank"
+      rel="noopener noreferrer"
+      draggable={false}
       role="radio"
       aria-checked={selected.value === item.id}
-      onClick={() => (selected.value = selected.value === item.id ? null : item.id)}>
+      onClick={e => selectItem(e, item, selected)}>
       <div
         style={{ lineHeight: "100%", opacity: 0.7, marginBottom: "0.1rem" }}
         className="d-flex align-items-center">
@@ -64,7 +76,7 @@ function Row({ item, selected, feedTitle, language, rowRef }: RowProps) {
         </small>
       </div>
       <div className="text-break line-clamp-3">{item.title || t("untitled")}</div>
-    </div>
+    </a>
   );
 }
 
@@ -83,12 +95,16 @@ function RowExpandable({
 
   return (
     <div className="c-listwrap">
-      <div
+      <a
         ref={selected.value === item.id ? rowRef : undefined}
         className="c-listitem d-flex flex-column user-select-none"
+        href={item.link || undefined}
+        target="_blank"
+        rel="noopener noreferrer"
+        draggable={false}
         role="radio"
         aria-checked={selected.value === item.id}
-        onClick={() => (selected.value = selected.value === item.id ? null : item.id)}>
+        onClick={e => selectItem(e, item, selected)}>
         <div
           style={{ lineHeight: "100%", opacity: 0.7, marginBottom: "0.1rem" }}
           className="d-flex align-items-center">
@@ -105,7 +121,7 @@ function RowExpandable({
           {item.title || t("untitled")}{" "}
           <small className="fst-italic opacity-50 text-nowrap">{`(${feedTitle})`}</small>
         </div>
-      </div>
+      </a>
       {selected.value === item.id && (
         <div className="c-listbody">
           <ColumnItemView
@@ -153,7 +169,7 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
   const itemListRef = useRef<HTMLDivElement>(null);
   const spinnerRef = useRef<HTMLDivElement>(null);
   const itemViewRef = useRef<ColumnItemViewHandle>(null);
-  const selectedRef = useRef<HTMLDivElement | null>(null);
+  const selectedRef = useRef<HTMLAnchorElement | null>(null);
 
   // Load the next page when the loading indicator enters the viewport.
   // Re-runs after each page so short lists keep filling the column.
