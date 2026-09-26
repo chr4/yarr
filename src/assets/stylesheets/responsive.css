@@ -78,7 +78,7 @@
 /* shared mobile + tablet */
 @media (width < 992px) {
   .drag {
-    cursor: default;
+    display: none;
   }
   .c-button-pill,
   .c-search input {
