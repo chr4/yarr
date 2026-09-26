@@ -29,6 +29,7 @@ interface RowProps {
   item: Item;
   selected: Signal<number | null>;
   feedTitle?: string;
+  feedIcon?: string | null;
   language: string;
   rowRef: RefObject<HTMLDivElement | null>;
 }
@@ -40,7 +41,15 @@ interface RowExpandableProps extends RowProps {
   handleRef: { current: ColumnItemViewHandle | null };
 }
 
-function Row({ item, selected, feedTitle, language, rowRef }: RowProps) {
+function FeedIcon({ src }: { src?: string | null }) {
+  return src ? (
+    <img className="c-icon me-1" src={src} alt="" loading="lazy" />
+  ) : (
+    <Icon className="me-1" name="rss" />
+  );
+}
+
+function Row({ item, selected, feedTitle, feedIcon, language, rowRef }: RowProps) {
   const { t } = useI18n();
 
   return (
@@ -63,7 +72,10 @@ function Row({ item, selected, feedTitle, language, rowRef }: RowProps) {
           <RelativeTime val={item.date} locale={language} />
         </small>
       </div>
-      <div className="text-break line-clamp-3">{item.title || t("untitled")}</div>
+      <div className="text-break line-clamp-3">
+        <FeedIcon src={feedIcon} />
+        {item.title || t("untitled")}
+      </div>
     </div>
   );
 }
@@ -72,6 +84,7 @@ function RowExpandable({
   item,
   selected,
   feedTitle,
+  feedIcon,
   language,
   itemList,
   registry,
@@ -102,6 +115,7 @@ function RowExpandable({
           </small>
         </div>
         <div className="text-break line-clamp-3">
+          <FeedIcon src={feedIcon} />
           {item.title || t("untitled")}{" "}
           <small className="fst-italic opacity-50 text-nowrap">{`(${feedTitle})`}</small>
         </div>
@@ -388,6 +402,7 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
               item={item}
               selected={itemList.selectedId}
               feedTitle={registry.feedsById.value[item.feed_id]?.title}
+              feedIcon={registry.feedsById.value[item.feed_id]?.icon}
               language={settings.values.language.value}
               itemList={itemList}
               registry={registry}
@@ -401,6 +416,7 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
               item={item}
               selected={itemList.selectedId}
               feedTitle={registry.feedsById.value[item.feed_id]?.title}
+              feedIcon={registry.feedsById.value[item.feed_id]?.icon}
               language={settings.values.language.value}
               rowRef={selectedRef}
             />
