@@ -418,6 +418,10 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
             <span className="c-spinner" />
           </div>
         )}
+        {/* extra room, so that even the last article can be scrolled out of view */}
+        {settings.values.mark_read_on_scroll.value && itemList.items.value.length > 0 && (
+          <div className="flex-shrink-0" style={{ flexBasis: "calc(100% + 1rem)" }} />
+        )}
       </div>
 
       {currentFeed.value && registry.feedErrors.value[currentFeed.value.id] && (
