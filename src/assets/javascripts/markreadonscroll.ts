@@ -1,0 +1,106 @@
+import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
+import type { RefObject } from "preact";
+import api from "./api";
+import { to } from "./utils";
+import { showToast } from "./components/Toast";
+import type { AppSettings } from "./models/settings";
+import type { AppRegistry } from "./models/registry";
+import type { AppItemList } from "./models/itemlist";
+import type { Item, ItemStatus } from "./api-types";
+
+// marks the unread articles read that were visible in the item list and then scrolled out through
+// its top, when enabled in the settings. the list's entries need a data-id attribute
+export function useMarkReadOnScroll(
+  listRef: RefObject<HTMLElement | null>,
+  settings: AppSettings,
+  registry: AppRegistry,
+  itemList: AppItemList,
+) {
+  const readObserverRef = useRef<IntersectionObserver | null>(null);
+  const observedItemsRef = useRef(new Set<Element>());
+  const seenItemsRef = useRef(new WeakSet<Element>());
+
+  const markScrolledItemsRead = async (scrolled: Item[]) => {
+    const setStatus = (ids: Set<number>, status: ItemStatus) => {
+      for (const item of scrolled) {
+        if (!ids.has(item.id)) continue;
+        registry.adjustStats(item.feed_id, status === "unread" ? "read" : "unread", status);
+        itemList.setStatus(item.id, status);
+      }
+      const details = itemList.item.details.value;
+      if (details && ids.has(details.id)) itemList.item.details.value = { ...details, status };
+    };
+
+    // update optimistically, so that scrolling back and forth does not send duplicate requests
+    setStatus(new Set(scrolled.map(i => i.id)), "read");
+    const results = await Promise.all(
+      scrolled.map(item => to(api.items.update(item.id, { status: "read" }))),
+    );
+
+    const failed = results.find(([err]) => err);
+    if (!failed) return;
+    // revert the failed ones, unless their status was changed in the meantime
+    const stillRead = new Set(itemList.items.value.filter(i => i.status === "read").map(i => i.id));
+    const revert = scrolled.filter((item, idx) => results[idx][0] && stillRead.has(item.id));
+    setStatus(new Set(revert.map(item => item.id)), "unread");
+    showToast(
+      { title: "fail_update_article", description: failed[0] ?? undefined },
+      { level: "fail", closeable: false },
+    );
+  };
+
+  const onItemIntersect = (entries: IntersectionObserverEntry[]) => {
+    const seen = seenItemsRef.current;
+    const scrolledOut: Item[] = [];
+    for (const entry of entries) {
+      // removed items are reported as not intersecting anymore
+      if (!entry.target.isConnected) continue;
+      if (entry.isIntersecting) {
+        seen.add(entry.target);
+        continue;
+      }
+      // ignore items that were never on screen (e.g. new items inserted above the viewport)
+      // and the hidden list on small screens
+      if (!seen.has(entry.target) || !entry.rootBounds?.height) continue;
+      // only items that left through the top were scrolled past
+      if (entry.boundingClientRect.bottom > entry.rootBounds.top) continue;
+      seen.delete(entry.target);
+      const id = Number((entry.target as HTMLElement).dataset.id);
+      const item = itemList.items.value.find(i => i.id === id);
+      if (item?.status === "unread") scrolledOut.push(item);
+    }
+    if (settings.values.mark_read_on_scroll.value && scrolledOut.length)
+      markScrolledItemsRead(scrolledOut);
+  };
+  const onItemIntersectRef = useRef(onItemIntersect);
+  onItemIntersectRef.current = onItemIntersect;
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(entries => onItemIntersectRef.current(entries), {
+      root: listRef.current,
+    });
+    readObserverRef.current = observer;
+    return () => observer.disconnect();
+  }, []);
+
+  // observe the rendered list items, before the browser computes the next intersections
+  useLayoutEffect(() => {
+    const observer = readObserverRef.current;
+    const list = listRef.current;
+    if (!observer || !list) return;
+    const observed = observedItemsRef.current;
+    const current = new Set(list.querySelectorAll(".c-listitem[data-id]"));
+    for (const el of observed) {
+      if (!current.has(el)) {
+        observer.unobserve(el);
+        observed.delete(el);
+      }
+    }
+    for (const el of current) {
+      if (!observed.has(el)) {
+        observer.observe(el);
+        observed.add(el);
+      }
+    }
+  });
+}
