@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
+import { effect, untracked } from "@preact/signals";
 import type { RefObject } from "preact";
 import api from "./api";
 import { to } from "./utils";
@@ -9,7 +10,8 @@ import type { AppItemList } from "./models/itemlist";
 import type { Item, ItemStatus } from "./api-types";
 
 // marks the unread articles read that were visible in the item list and then scrolled out through
-// its top, when enabled in the settings. the list's entries need a data-id attribute
+// its top, when enabled in the settings, and reveals articles added after everything was scrolled
+// past. the list's entries need a data-id attribute
 export function useMarkReadOnScroll(
   listRef: RefObject<HTMLElement | null>,
   settings: AppSettings,
@@ -19,6 +21,39 @@ export function useMarkReadOnScroll(
   const readObserverRef = useRef<IntersectionObserver | null>(null);
   const observedItemsRef = useRef(new Set<Element>());
   const seenItemsRef = useRef(new WeakSet<Element>());
+
+  const itemListScrolledPast = () => {
+    const el = listRef.current;
+    const listItems = el?.querySelectorAll(".c-listitem");
+    if (!el || !listItems?.length || !el.clientHeight) return false;
+    const last = listItems[listItems.length - 1];
+    return last.getBoundingClientRect().bottom <= el.getBoundingClientRect().top + el.clientTop;
+  };
+
+  const scrollToFirstUnread = () => {
+    const el = listRef.current;
+    const item = itemList.items.value.find(i => i.status === "unread");
+    const target = item && el?.querySelector(`[data-id="${item.id}"]`);
+    if (!el || !target) return;
+    const offset = target.getBoundingClientRect().top - el.getBoundingClientRect().top;
+    el.scrollTop += offset - el.clientTop - parseFloat(getComputedStyle(el).paddingTop);
+  };
+
+  useEffect(() => {
+    let listed = new Set(itemList.items.peek().map(i => i.id));
+    return effect(() => {
+      const items = itemList.items.value;
+      const added = items.some(i => !listed.has(i.id));
+      listed = new Set(items.map(i => i.id));
+      // the old list is still rendered here, the signal's components render later. when everything
+      // was already scrolled past, new items would end up out of sight above the viewport
+      const scrolledPast =
+        added &&
+        untracked(() => settings.values.mark_read_on_scroll.value) &&
+        itemListScrolledPast();
+      if (scrolledPast) setTimeout(scrollToFirstUnread, 0);
+    });
+  }, []);
 
   const markScrolledItemsRead = async (scrolled: Item[]) => {
     const setStatus = (ids: Set<number>, status: ItemStatus) => {
