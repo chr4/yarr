@@ -48,7 +48,9 @@ function Row({ item, selected, feedTitle, language, rowRef }: RowProps) {
     <div
       ref={selected.value === item.id ? rowRef : undefined}
       data-id={item.id}
-      className="c-listitem d-flex flex-column user-select-none"
+      className={`c-listitem d-flex flex-column user-select-none ${
+        item.status === "read" ? "is-read" : ""
+      }`}
       role="radio"
       aria-checked={selected.value === item.id}
       onClick={() => (selected.value = selected.value === item.id ? null : item.id)}>
@@ -88,7 +90,9 @@ function RowExpandable({
       <div
         ref={selected.value === item.id ? rowRef : undefined}
         data-id={item.id}
-        className="c-listitem d-flex flex-column user-select-none"
+        className={`c-listitem d-flex flex-column user-select-none ${
+          item.status === "read" ? "is-read" : ""
+        }`}
         role="radio"
         aria-checked={selected.value === item.id}
         onClick={() => (selected.value = selected.value === item.id ? null : item.id)}>
