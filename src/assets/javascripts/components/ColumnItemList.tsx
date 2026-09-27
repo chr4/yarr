@@ -18,6 +18,7 @@ import DropdownFolder from "./DropdownFolder";
 import ColumnItemView from "./ColumnItemView";
 import type { ColumnItemViewHandle } from "./ColumnItemView";
 import { showToast } from "./Toast";
+import { useMarkReadOnScroll } from "../markreadonscroll";
 
 interface ColumnItemListProps {
   settings: AppSettings;
@@ -46,6 +47,7 @@ function Row({ item, selected, feedTitle, language, rowRef }: RowProps) {
   return (
     <div
       ref={selected.value === item.id ? rowRef : undefined}
+      data-id={item.id}
       className="c-listitem d-flex flex-column user-select-none"
       role="radio"
       aria-checked={selected.value === item.id}
@@ -85,6 +87,7 @@ function RowExpandable({
     <div className="c-listwrap">
       <div
         ref={selected.value === item.id ? rowRef : undefined}
+        data-id={item.id}
         className="c-listitem d-flex flex-column user-select-none"
         role="radio"
         aria-checked={selected.value === item.id}
@@ -154,6 +157,8 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
   const spinnerRef = useRef<HTMLDivElement>(null);
   const itemViewRef = useRef<ColumnItemViewHandle>(null);
   const selectedRef = useRef<HTMLDivElement | null>(null);
+
+  useMarkReadOnScroll(itemListRef, settings, registry, itemList);
 
   // Load the next page when the loading indicator enters the viewport.
   // Re-runs after each page so short lists keep filling the column.
