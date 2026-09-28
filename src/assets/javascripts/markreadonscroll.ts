@@ -39,6 +39,20 @@ export function useMarkReadOnScroll(
     el.scrollTop += offset - el.clientTop - parseFloat(getComputedStyle(el).paddingTop);
   };
 
+  const revealNewItems = async () => {
+    // read articles are kept in the unread view until the list is reloaded.
+    // drop them now, so that only what is left to read is shown
+    if (settings.values.filter.value === "unread") {
+      const items = itemList.items.value;
+      const unread = items.filter(i => i.status !== "read" || i.id === itemList.selectedId.value);
+      if (unread.length < items.length) {
+        itemList.items.value = unread;
+        await new Promise(resolve => setTimeout(resolve, 0));
+      }
+    }
+    scrollToFirstUnread();
+  };
+
   useEffect(() => {
     let listed = new Set(itemList.items.peek().map(i => i.id));
     return effect(() => {
@@ -51,7 +65,7 @@ export function useMarkReadOnScroll(
         added &&
         untracked(() => settings.values.mark_read_on_scroll.value) &&
         itemListScrolledPast();
-      if (scrolledPast) setTimeout(scrollToFirstUnread, 0);
+      if (scrolledPast) setTimeout(revealNewItems, 0);
     });
   }, []);
 
