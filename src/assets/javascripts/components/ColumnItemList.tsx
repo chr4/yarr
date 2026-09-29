@@ -132,6 +132,13 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
     const [type, guid] = (settings.values.feed.value || "").split(":", 2);
     return type === "folder" ? registry.foldersById.value[Number(guid)] || null : null;
   });
+  const unreadCount = useComputed(() => {
+    if (currentFeed.value) return registry.stats.value.feeds[currentFeed.value.id]?.unread || 0;
+    if (currentFolder.value)
+      return registry.stats.value.folders[currentFolder.value.id]?.unread || 0;
+    if (settings.values.feed.value === "") return registry.stats.value.total.unread;
+    return 0;
+  });
   const searchScope = useComputed(() => {
     return (
       currentFeed.value?.title ||
@@ -339,6 +346,15 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
             }}
           />
         </div>
+
+        {unreadCount.value > 0 && (
+          <Tooltip label={t("unread_count", { count: unreadCount.value })}>
+            <span className="flex-shrink-0 d-flex align-items-center gap-1 px-1 small opacity-75 user-select-none">
+              <Icon small name="circle-full" />
+              {unreadCount.value}
+            </span>
+          </Tooltip>
+        )}
 
         {settings.values.filter.value === "unread" && (
           <Tooltip label={t("mark_all_read")}>
