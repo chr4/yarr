@@ -92,6 +92,8 @@ export const ItemListModel = createModel(
     const selectedId = signal<number | null>(null);
     // new items fetched in the background, for the list to add where it sees fit
     const pending = signal<Item[]>([]);
+    // the new items might not connect to the loaded ones, the list has to be reloaded
+    const pendingGap = signal(false);
 
     let activeReq = 0;
 
@@ -110,6 +112,10 @@ export const ItemListModel = createModel(
     }
 
     async function load(reset = true) {
+      if (reset) {
+        pending.value = [];
+        pendingGap.value = false;
+      }
       if (settings.values.feed.value === null) {
         items.value = [];
         hasMore.value = false;
@@ -160,6 +166,8 @@ export const ItemListModel = createModel(
         return false;
       }
       items.value = [];
+      pending.value = [];
+      pendingGap.value = false;
       hasMore.value = false;
       selectedId.value = null;
       registry.refreshStats();
@@ -186,7 +194,11 @@ export const ItemListModel = createModel(
       const known = new Set(items.value.concat(pending.value).map(i => i.id));
       const fresh = data.list.filter(i => !known.has(i.id));
       // the whole first page is new, there may be a gap to the loaded items
-      if (data.has_more && fresh.length === data.list.length) return load(true);
+      if (data.has_more && fresh.length === data.list.length) {
+        pending.value = pending.value.concat(fresh);
+        pendingGap.value = true;
+        return;
+      }
 
       // items sorted after the last loaded one arrive with the next page
       const last = items.value[items.value.length - 1];
@@ -284,7 +296,10 @@ export const ItemListModel = createModel(
       resetCount,
       selectedId,
       pending,
+      pendingGap,
+      compareItems,
       insertPending,
+      reload: () => load(true),
       navigate,
       canPrev,
       canNext,
