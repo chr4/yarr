@@ -10,12 +10,14 @@ import ColumnItemView from "../components/ColumnItemView";
 import type { ColumnItemViewHandle } from "../components/ColumnItemView";
 import ColumnItemList from "../components/ColumnItemList";
 import ColumnFeedList from "../components/ColumnFeedList";
+import Filters from "../components/Filters";
 import type { ColumnFeedListHandle } from "../components/ColumnFeedList";
 import { setupKeybindings, KeyActions } from "../key";
 import { SettingsModel } from "../models/settings";
 import type { Theme } from "../models/settings";
 import { RegistryModel } from "../models/registry";
 import { ItemListModel } from "../models/itemlist";
+import { FiltersModel } from "../models/filters";
 
 const THEME_COLORS: Record<string, string> = {
   night: "#0e0e0e",
@@ -43,6 +45,7 @@ export default function App() {
   const registry = useModel(() => new RegistryModel(showErrorToast));
   const itemList = useModel(() => new ItemListModel(settings, registry, showErrorToast));
   const itemModel = itemList.item;
+  const filters = useModel(() => new FiltersModel(settings, registry, itemList, showErrorToast));
 
   // Theme meta tag
   const updateMetaTheme = useCallback((themeName: Theme) => {
@@ -119,23 +122,46 @@ export default function App() {
   const view = !isTwoColumn && itemSelected ? "item" : feedSelected ? "itemlist" : "feedlist";
 
   return (
-    <div className="d-flex" data-layout={layout} data-active={view}>
+    <div
+      className={`d-flex ${filters.show.value ? "filters-open" : ""}`}
+      data-layout={layout}
+      data-active={view}>
       <ColumnFeedList
         settings={settings}
         registry={registry}
+        filters={filters}
         selectedFeedId={itemModel.selectedFeedId}
         requiresAuth={Boolean(window.app?.requiresAuth)}
         handleRef={feedListRef}
         onShowShortcuts={() => (showModal.value = "shortcuts")}
       />
-      <ColumnItemList settings={settings} registry={registry} itemList={itemList} />
+      <ColumnItemList
+        settings={settings}
+        registry={registry}
+        itemList={itemList}
+        filters={filters}
+      />
       <ColumnItemView
         settings={settings}
         registry={registry}
         itemList={itemList}
+        filters={filters}
         handleRef={itemViewRef}
         show={isTwoColumn ? "none" : "full"}
       />
+      {filters.show.value && (
+        <Filters
+          filters={filters.list.value}
+          feeds={registry.feeds.value}
+          folders={registry.folders.value}
+          feedsById={registry.feedsById.value}
+          listWidth={settings.values.item_list_width.value}
+          language={settings.values.language.value}
+          draft={filters.draft.value}
+          onChanged={filters.changed}
+          onClose={filters.close}
+        />
+      )}
       <Modal open={showModal.value !== ""} onHide={() => (showModal.value = "")}>
         <button
           type="button"

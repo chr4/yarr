@@ -243,6 +243,7 @@ export const ItemListModel = createModel(
       loadMore,
       markAllRead,
       setStatus,
+      reload: () => load(true),
     };
   },
 );
