@@ -126,6 +126,11 @@ function RowExpandable({
   );
 }
 
+// also used by the filter list, which shares the item list's width
+export const resizeItemList = (settings: AppSettings, w: number) => {
+  settings.update({ item_list_width: Math.min(Math.max(200, w), 700) });
+};
+
 export default function ColumnItemList({
   settings,
   registry,
@@ -153,10 +158,6 @@ export default function ColumnItemList({
           : t("all_feeds"))
     );
   });
-
-  const resizeItemList = (w: number) => {
-    settings.update({ item_list_width: Math.min(Math.max(200, w), 700) });
-  };
 
   const isTwoColumn = settings.values.layout.value === "2column";
 
@@ -300,7 +301,10 @@ export default function ColumnItemList({
       }`}
       style={isTwoColumn ? undefined : { width: `${settings.values.item_list_width.value}px` }}>
       {!isTwoColumn && (
-        <Drag width={settings.values.item_list_width.value} onResize={resizeItemList} />
+        <Drag
+          width={settings.values.item_list_width.value}
+          onResize={w => resizeItemList(settings, w)}
+        />
       )}
       <div className="px-2 py-1 d-flex gap-1 align-items-center">
         <Tooltip label={t("show_feeds")} className="d-md-none">

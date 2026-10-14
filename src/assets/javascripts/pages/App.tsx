@@ -8,7 +8,8 @@ import Icon from "../components/Icon";
 import ToastContainer, { showToast } from "../components/Toast";
 import ColumnItemView from "../components/ColumnItemView";
 import type { ColumnItemViewHandle } from "../components/ColumnItemView";
-import ColumnItemList from "../components/ColumnItemList";
+import ColumnItemList, { resizeItemList } from "../components/ColumnItemList";
+import Drag from "../components/Drag";
 import ColumnFeedList from "../components/ColumnFeedList";
 import Filters from "../components/Filters";
 import type { ColumnFeedListHandle } from "../components/ColumnFeedList";
@@ -160,6 +161,12 @@ export default function App() {
           draft={filters.draft.value}
           onChanged={filters.changed}
           onClose={filters.close}
+          listHandle={
+            <Drag
+              width={settings.values.item_list_width.value}
+              onResize={w => resizeItemList(settings, w)}
+            />
+          }
         />
       )}
       <Modal open={showModal.value !== ""} onHide={() => (showModal.value = "")}>
