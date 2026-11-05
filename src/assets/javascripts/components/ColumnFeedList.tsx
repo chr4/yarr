@@ -218,17 +218,19 @@ export default function ColumnFeedList({
   return (
     <div
       id="col-feed-list"
-      className="vh-100 position-relative d-flex flex-column border-end flex-shrink-0"
+      className={`vh-100 position-relative d-flex flex-column border-end flex-shrink-0 ${
+        settings.values.feed_list_collapsed.value ? "is-collapsed" : ""
+      }`}
       style={{ width: `${settings.values.feed_list_width.value}px` }}>
       <Drag width={settings.values.feed_list_width.value} onResize={resizeFeedList} />
-      <div className="px-2 py-1 d-flex justify-content-between gap-2">
+      <div className="feed-list-header px-2 py-1 d-flex justify-content-between gap-2">
         <DropdownApp
           settings={settings}
           onShowShortcuts={onShowShortcuts}
           requiresAuth={requiresAuth}
           onLogout={logout}
         />
-        <div class="d-flex flex-row gap-1">
+        <div class="feed-list-filters d-flex flex-row gap-1">
           <Tooltip label={t("unread")}>
             <button
               type="button"
@@ -266,7 +268,12 @@ export default function ColumnFeedList({
           refreshAvailable={registry.refreshAvailable.value}
           onFetchAllFeeds={fetchAllFeeds}
           onImportOPML={importOPML}
-          onShowNewFeed={() => (showNewFeed.value = true)}
+          onShowNewFeed={() => {
+            if (settings.values.feed_list_collapsed.value) {
+              settings.update({ feed_list_collapsed: false });
+            }
+            showNewFeed.value = true;
+          }}
         />
       </div>
       <div class="d-flex flex-column overflow-auto border-top flex-grow-1">
@@ -427,7 +434,7 @@ export default function ColumnFeedList({
       </div>
 
       {registry.loadingFeeds.value > 0 && (
-        <div className="px-2 py-1 d-flex align-items-center border-top flex-shrink-0">
+        <div className="feed-list-loading px-2 py-1 d-flex align-items-center border-top flex-shrink-0">
           <span className="c-spinner mx-2" />
           <span className="text-truncate cursor-default user-select-none">
             {t("refreshing_progress", { count: registry.loadingFeeds.value })}
