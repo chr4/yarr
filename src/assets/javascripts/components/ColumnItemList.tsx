@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
 import api from "../api";
 import { scrollto, to } from "../utils";
 import { useI18n } from "../i18n";
+import { clampListWidth } from "../models/settings";
 import type { AppSettings } from "../models/settings";
 import type { AppRegistry } from "../models/registry";
 import type { AppItemList } from "../models/itemlist";
@@ -145,7 +146,7 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
   });
 
   const resizeItemList = (w: number) => {
-    settings.update({ item_list_width: Math.min(Math.max(200, w), 700) });
+    settings.update({ item_list_width: clampListWidth(w, settings.values.ui_size.value) });
   };
 
   const isTwoColumn = settings.values.layout.value === "2column";

@@ -68,6 +68,15 @@ export default function App() {
     setLang(settings.values.language.value);
   }, [settings.values.language.value, setLang]);
 
+  // also applied in the index template, to avoid a flash on load. logging in shows the app without
+  // reloading the page, which has the default size then
+  useEffect(() => {
+    document.documentElement.style.setProperty(
+      "--v-ui-scale",
+      String(settings.values.ui_size.value),
+    );
+  }, [settings.values.ui_size.value]);
+
   // Keep document title in sync with unread count
   useEffect(() => {
     const unread = registry.stats.value.total.unread;
