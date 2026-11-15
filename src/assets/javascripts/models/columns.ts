@@ -21,20 +21,23 @@ export const ColumnsModel = createModel((settings: AppSettings) => {
   // the 2-column layout shows the articles in the item list, which takes the article view's room
   const isTwoColumn = () => settings.values.layout.value === "2column";
 
+  // the minimum widths grow with the interface size, the column headers would not fit otherwise
+  const scaledWidth = (w: number) => Math.round(w * settings.values.ui_size.value);
+
   // the widths as shown: in a smaller window than they were set in, they leave room for the article
   const windowWidth = signal(window.innerWidth);
   const feedListShownWidth = computed(() =>
     clampColumnWidth(
       settings.values.feed_list_width.value,
-      MIN_FEED_LIST_WIDTH,
-      isTwoColumn() ? 0 : MIN_ITEM_LIST_WIDTH,
+      scaledWidth(MIN_FEED_LIST_WIDTH),
+      isTwoColumn() ? 0 : scaledWidth(MIN_ITEM_LIST_WIDTH),
       windowWidth.value,
     ),
   );
   const itemListShownWidth = computed(() =>
     clampColumnWidth(
       settings.values.item_list_width.value,
-      MIN_ITEM_LIST_WIDTH,
+      scaledWidth(MIN_ITEM_LIST_WIDTH),
       settings.values.feed_list_collapsed.value ? 0 : feedListShownWidth.value,
       windowWidth.value,
     ),
@@ -45,9 +48,6 @@ export const ColumnsModel = createModel((settings: AppSettings) => {
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   });
-
-  // the minimum widths grow with the interface size, the column headers would not fit otherwise
-  const scaledWidth = (w: number) => Math.round(w * settings.values.ui_size.value);
 
   function setFeedListCollapsed(collapsed: boolean) {
     if (settings.values.feed_list_collapsed.value === collapsed) return;

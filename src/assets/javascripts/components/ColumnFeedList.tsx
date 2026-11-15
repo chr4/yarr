@@ -231,9 +231,8 @@ export default function ColumnFeedList({
         <DropdownApp
           settings={settings}
           onUISizeChange={size => {
+            // the shown column widths follow, with their minimums growing with the size
             settings.update({ ui_size: validUISize(size) });
-            columns.resizeFeedList(settings.values.feed_list_width.value);
-            columns.resizeItemList(settings.values.item_list_width.value);
           }}
           onShowShortcuts={onShowShortcuts}
           requiresAuth={requiresAuth}
