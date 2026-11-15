@@ -61,6 +61,9 @@ function Row({ item, selected, feedTitle, language, rowRef }: RowProps) {
       draggable={false}
       role="radio"
       aria-checked={selected.value === item.id}
+      // keep mouse clicks from focusing the entry, which would keep a focus ring on it
+      // (and Enter acting on it) after moving on with the keyboard
+      onMouseDown={e => e.button === 0 && e.preventDefault()}
       onClick={e => selectItem(e, item, selected)}>
       <div
         style={{ lineHeight: "100%", opacity: 0.7, marginBottom: "0.1rem" }}
@@ -104,6 +107,9 @@ function RowExpandable({
         draggable={false}
         role="radio"
         aria-checked={selected.value === item.id}
+        // keep mouse clicks from focusing the entry, which would keep a focus ring on it
+        // (and Enter acting on it) after moving on with the keyboard
+        onMouseDown={e => e.button === 0 && e.preventDefault()}
         onClick={e => selectItem(e, item, selected)}>
         <div
           style={{ lineHeight: "100%", opacity: 0.7, marginBottom: "0.1rem" }}
