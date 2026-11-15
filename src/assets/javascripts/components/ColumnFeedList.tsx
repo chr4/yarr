@@ -218,7 +218,7 @@ export default function ColumnFeedList({
     <div
       id="col-feed-list"
       className="vh-100 position-relative d-flex flex-column border-end flex-shrink-0"
-      style={{ width: `${settings.values.feed_list_width.value}px` }}>
+      style={{ width: `${columns.feedListShownWidth.value}px` }}>
       <Drag onResize={columns.resizeFeedList} onReset={() => columns.resizeFeedList(300)} />
       <div className="px-2 py-1 d-flex justify-content-between gap-2">
         <DropdownApp
