@@ -46,6 +46,9 @@ function selectItem(e: MouseEvent, item: Item, selected: Signal<number | null>) 
   if (item.link && (e.ctrlKey || e.metaKey || e.shiftKey)) return;
   e.preventDefault();
   selected.value = selected.value === item.id ? null : item.id;
+  // a click focuses the entry, which kept a focus ring on it (and Enter acting on it) after moving
+  // on with the keyboard. entries chosen with the keyboard (detail 0) keep the focus
+  if (e.detail > 0) (e.currentTarget as HTMLElement).blur();
 }
 
 function Row({ item, selected, feedTitle, language, rowRef }: RowProps) {
@@ -61,9 +64,6 @@ function Row({ item, selected, feedTitle, language, rowRef }: RowProps) {
       draggable={false}
       role="radio"
       aria-checked={selected.value === item.id}
-      // keep mouse clicks from focusing the entry, which would keep a focus ring on it
-      // (and Enter acting on it) after moving on with the keyboard
-      onMouseDown={e => e.button === 0 && e.preventDefault()}
       onClick={e => selectItem(e, item, selected)}>
       <div
         style={{ lineHeight: "100%", opacity: 0.7, marginBottom: "0.1rem" }}
@@ -107,9 +107,6 @@ function RowExpandable({
         draggable={false}
         role="radio"
         aria-checked={selected.value === item.id}
-        // keep mouse clicks from focusing the entry, which would keep a focus ring on it
-        // (and Enter acting on it) after moving on with the keyboard
-        onMouseDown={e => e.button === 0 && e.preventDefault()}
         onClick={e => selectItem(e, item, selected)}>
         <div
           style={{ lineHeight: "100%", opacity: 0.7, marginBottom: "0.1rem" }}
