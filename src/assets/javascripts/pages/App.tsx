@@ -160,7 +160,7 @@ export default function App() {
           feeds={registry.feeds.value}
           folders={registry.folders.value}
           feedsById={registry.feedsById.value}
-          listWidth={settings.values.item_list_width.value}
+          listWidth={columns.itemListShownWidth.value}
           language={settings.values.language.value}
           draft={filters.draft.value}
           onChanged={filters.changed}
