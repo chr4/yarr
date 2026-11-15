@@ -17,6 +17,7 @@ import RelativeTime from "./RelativeTime";
 import DropdownFeed from "./DropdownFeed";
 import DropdownFolder from "./DropdownFolder";
 import ColumnItemView from "./ColumnItemView";
+import { feedListShownCollapsed } from "./ColumnFeedList";
 import type { ColumnItemViewHandle } from "./ColumnItemView";
 import { showToast } from "./Toast";
 
@@ -289,7 +290,8 @@ export default function ColumnItemList({
     const [err] = await to(api.feeds.delete(feed.id));
     if (err) showToast({ title: "fail_save_feed", description: err }, { level: "fail" });
     else {
-      settings.values.feed.value = null;
+      // the collapsed feed list has no way to pick another feed, show all of them instead
+      settings.values.feed.value = feedListShownCollapsed(settings) ? "" : null;
       registry.refreshStats();
       registry.refresh();
     }
@@ -312,7 +314,8 @@ export default function ColumnItemList({
     const [err] = await to(api.folders.delete(folder.id));
     if (err) showToast({ title: "fail_save_folder", description: err }, { level: "fail" });
     else {
-      settings.values.feed.value = null;
+      // the collapsed feed list has no way to pick another feed, show all of them instead
+      settings.values.feed.value = feedListShownCollapsed(settings) ? "" : null;
       registry.refreshStats();
       registry.refresh();
     }
