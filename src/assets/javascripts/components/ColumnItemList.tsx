@@ -327,7 +327,7 @@ export default function ColumnItemList({
       className={`vh-100 position-relative d-flex flex-column border-end ${
         isTwoColumn ? "flex-grow-1" : "flex-shrink-0"
       }`}
-      style={isTwoColumn ? undefined : { width: `${settings.values.item_list_width.value}px` }}>
+      style={isTwoColumn ? undefined : { width: `${columns.itemListShownWidth.value}px` }}>
       {!isTwoColumn && (
         <Drag onResize={columns.resizeItemList} onReset={() => columns.resizeItemList(300)} />
       )}

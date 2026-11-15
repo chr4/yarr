@@ -225,7 +225,7 @@ export default function ColumnFeedList({
       className={`vh-100 position-relative d-flex flex-column border-end flex-shrink-0 ${
         settings.values.feed_list_collapsed.value ? "is-collapsed" : ""
       }`}
-      style={{ width: `${settings.values.feed_list_width.value}px` }}>
+      style={{ width: `${columns.feedListShownWidth.value}px` }}>
       <Drag onResize={columns.resizeFeedList} onReset={columns.resetFeedList} />
       <div className="feed-list-header px-2 py-1 d-flex justify-content-between gap-2">
         <DropdownApp
