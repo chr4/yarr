@@ -54,9 +54,9 @@ function selectItem(e: MouseEvent, item: Item, selected: Signal<number | null>) 
 
 function FeedIcon({ src }: { src?: string | null }) {
   return src ? (
-    <img className="c-icon me-1" src={src} alt="" loading="lazy" />
+    <img className="c-icon" src={src} alt="" loading="lazy" draggable={false} />
   ) : (
-    <Icon className="me-1" name="rss" />
+    <Icon name="rss" />
   );
 }
 
@@ -87,7 +87,7 @@ function Row({ item, selected, feedTitle, feedIcon, language, rowRef }: RowProps
           <RelativeTime val={item.date} locale={language} />
         </small>
       </div>
-      <div className="text-break line-clamp-3">
+      <div className="c-listitem-title text-break line-clamp-3">
         <FeedIcon src={feedIcon} />
         {item.title || t("untitled")}
       </div>
@@ -133,7 +133,7 @@ function RowExpandable({
             <RelativeTime val={item.date} locale={language} />
           </small>
         </div>
-        <div className="text-break line-clamp-3">
+        <div className="c-listitem-title text-break line-clamp-3">
           <FeedIcon src={feedIcon} />
           {item.title || t("untitled")}{" "}
           <small className="fst-italic opacity-50 text-nowrap">{`(${feedTitle})`}</small>
