@@ -30,16 +30,17 @@ export function useMarkReadOnScroll(
     return last.getBoundingClientRect().bottom <= el.getBoundingClientRect().top + el.clientTop;
   };
 
-  const scrollToFirstUnread = () => {
+  const scrollToItem = (item?: Item) => {
     const el = listRef.current;
-    const item = itemList.items.value.find(i => i.status === "unread");
     const target = item && el?.querySelector(`[data-id="${item.id}"]`);
     if (!el || !target) return;
     const offset = target.getBoundingClientRect().top - el.getBoundingClientRect().top;
     el.scrollTop += offset - el.clientTop - parseFloat(getComputedStyle(el).paddingTop);
   };
 
-  const revealNewItems = async () => {
+  // show the first of the items just added (the next page, a new list) that is left to read,
+  // rather than the first unread one in the list, which may be one scrolled over further up
+  const revealNewItems = async (added: Item[]) => {
     // read articles are kept in the unread view until the list is reloaded.
     // drop them now, so that only what is left to read is shown
     if (settings.values.filter.value === "unread") {
@@ -50,22 +51,24 @@ export function useMarkReadOnScroll(
         await new Promise(resolve => setTimeout(resolve, 0));
       }
     }
-    scrollToFirstUnread();
+    const ids = new Set(added.map(i => i.id));
+    const shown = itemList.items.value.filter(i => ids.has(i.id));
+    scrollToItem(shown.find(i => i.status === "unread") ?? shown[0]);
   };
 
   useEffect(() => {
     let listed = new Set(itemList.items.peek().map(i => i.id));
     return effect(() => {
       const items = itemList.items.value;
-      const added = items.some(i => !listed.has(i.id));
+      const added = items.filter(i => !listed.has(i.id));
       listed = new Set(items.map(i => i.id));
       // the old list is still rendered here, the signal's components render later. when everything
       // was already scrolled past, new items would end up out of sight above the viewport
       const scrolledPast =
-        added &&
+        added.length > 0 &&
         untracked(() => settings.values.mark_read_on_scroll.value) &&
         itemListScrolledPast();
-      if (scrolledPast) setTimeout(revealNewItems, 0);
+      if (scrolledPast) setTimeout(() => revealNewItems(added), 0);
     });
   }, []);
 
@@ -116,7 +119,9 @@ export function useMarkReadOnScroll(
       seen.delete(entry.target);
       const id = Number((entry.target as HTMLElement).dataset.id);
       const item = itemList.items.value.find(i => i.id === id);
-      if (item?.status === "unread") scrolledOut.push(item);
+      // the selected item is marked read as it is opened, counting it here too would count it twice
+      if (item?.status === "unread" && item.id !== itemList.selectedId.value)
+        scrolledOut.push(item);
     }
     if (settings.values.mark_read_on_scroll.value && scrolledOut.length)
       markScrolledItemsRead(scrolledOut);
