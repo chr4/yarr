@@ -95,10 +95,11 @@ export const RegistryModel = createModel((onError?: (err: Error, key: Translatio
     feeds.value = values[1];
   }
 
-  async function refreshStats() {
+  // polling in the background fails quietly, instead of telling every 30s while offline
+  async function refreshStats(quiet = false) {
     const [err, data] = await to(api.status());
     if (err) {
-      onError?.(err, "fail_load");
+      if (!quiet) onError?.(err, "fail_load");
       return;
     }
 
@@ -122,7 +123,7 @@ export const RegistryModel = createModel((onError?: (err: Error, key: Translatio
 
     const [feedErr, errors] = await to(api.feeds.list_errors());
     if (feedErr) {
-      onError?.(feedErr, "fail_load");
+      if (!quiet) onError?.(feedErr, "fail_load");
       return;
     }
     feedErrors.value = errors;
@@ -131,7 +132,7 @@ export const RegistryModel = createModel((onError?: (err: Error, key: Translatio
   // pick up feeds refreshed in the background (auto-refresh, other clients)
   effect(() => {
     const refreshIfVisible = () => {
-      if (document.visibilityState === "visible") refreshStats();
+      if (document.visibilityState === "visible") refreshStats(true);
     };
     const timer = setInterval(refreshIfVisible, STATS_POLL_INTERVAL);
     document.addEventListener("visibilitychange", refreshIfVisible);
