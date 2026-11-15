@@ -46,6 +46,9 @@ export const ColumnsModel = createModel((settings: AppSettings) => {
     return () => window.removeEventListener("resize", onResize);
   });
 
+  // the minimum widths grow with the interface size, the column headers would not fit otherwise
+  const scaledWidth = (w: number) => Math.round(w * settings.values.ui_size.value);
+
   function setFeedListCollapsed(collapsed: boolean) {
     if (settings.values.feed_list_collapsed.value === collapsed) return;
     settings.update({ feed_list_collapsed: collapsed });
@@ -55,13 +58,12 @@ export const ColumnsModel = createModel((settings: AppSettings) => {
     // dragging the feed list narrow enough collapses it, dragging it back out expands it
     setFeedListCollapsed(w < 100);
     if (settings.values.feed_list_collapsed.value) return;
-    settings.update({
-      feed_list_width: clampColumnWidth(
-        w,
-        MIN_FEED_LIST_WIDTH,
-        isTwoColumn() ? 0 : itemListShownWidth.value,
-      ),
-    });
+    const clamped = clampColumnWidth(
+      w,
+      scaledWidth(MIN_FEED_LIST_WIDTH),
+      isTwoColumn() ? 0 : itemListShownWidth.value,
+    );
+    settings.update({ feed_list_width: clamped });
   }
 
   function resetFeedList() {
@@ -71,7 +73,8 @@ export const ColumnsModel = createModel((settings: AppSettings) => {
 
   function resizeItemList(w: number) {
     const feedListSpace = settings.values.feed_list_collapsed.value ? 0 : feedListShownWidth.value;
-    settings.update({ item_list_width: clampColumnWidth(w, MIN_ITEM_LIST_WIDTH, feedListSpace) });
+    const clamped = clampColumnWidth(w, scaledWidth(MIN_ITEM_LIST_WIDTH), feedListSpace);
+    settings.update({ item_list_width: clamped });
   }
 
   return {
