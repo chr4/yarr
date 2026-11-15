@@ -42,6 +42,10 @@ export interface ColumnFeedListHandle {
   navigate: (dir: number) => void;
 }
 
+// the feed list is collapsed only in the desktop layout
+export const feedListShownCollapsed = (settings: AppSettings) =>
+  settings.values.feed_list_collapsed.value && window.matchMedia("(min-width: 992px)").matches;
+
 export default function ColumnFeedList({
   settings,
   registry,
@@ -269,7 +273,7 @@ export default function ColumnFeedList({
           onFetchAllFeeds={fetchAllFeeds}
           onImportOPML={importOPML}
           onShowNewFeed={() => {
-            if (settings.values.feed_list_collapsed.value) {
+            if (feedListShownCollapsed(settings)) {
               settings.update({ feed_list_collapsed: false });
             }
             showNewFeed.value = true;
@@ -278,7 +282,7 @@ export default function ColumnFeedList({
       </div>
       <div class="d-flex flex-column overflow-auto border-top flex-grow-1">
         {showNewFeed.value && (
-          <div className="px-2 py-3 overflow-auto flex-shrink-0 border-bottom">
+          <div className="feed-list-new-feed px-2 py-3 overflow-auto flex-shrink-0 border-bottom">
             <NewFeed
               folderId={currentFeed.value?.folder_id ?? currentFolder.value?.id ?? null}
               onCancel={() => (showNewFeed.value = false)}
