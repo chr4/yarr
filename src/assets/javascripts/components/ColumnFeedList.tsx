@@ -117,9 +117,12 @@ export default function ColumnFeedList({
         ? t("all_starred")
         : t("all_feeds");
 
-  // the unread count in the "all" view, where feeds without unread articles are shown too
-  const count = (stat?: { unread: number; starred: number }) =>
-    filter.value ? stat?.[filter.value] : stat?.unread || "";
+  // the unread count in the "all" view, where feeds without unread articles are shown too.
+  // nothing is shown for none, so that the title keeps the room
+  const count = (stat?: { unread: number; starred: number }) => {
+    const n = filter.value ? stat?.[filter.value] : stat?.unread;
+    return n ? <span className="ps-2 text-end opacity-50">{n}</span> : null;
+  };
 
   const toggleFolderExpanded = async (folder: Folder) => {
     const is_expanded = !folder.is_expanded;
@@ -301,9 +304,7 @@ export default function ColumnFeedList({
                 <Icon name="layers" />
               </div>
               <div className="flex-grow-1 min-w-0 text-truncate">{allTitle}</div>
-              <div className="flex-shrink-0">
-                <span className="ps-2 text-end opacity-50">{count(registry.stats.value.total)}</span>
-              </div>
+              <div className="flex-shrink-0">{count(registry.stats.value.total)}</div>
             </div>
 
             {feedTree.value.map(node => {
@@ -330,9 +331,7 @@ export default function ColumnFeedList({
                       </div>
                       <div className="flex-grow-1 min-w-0 text-truncate">{node.folder.title}</div>
                       <div className="flex-shrink-0">
-                        <span className="ps-2 text-end opacity-50">
-                          {count(registry.stats.value.folders[node.folder.id])}
-                        </span>
+                        {count(registry.stats.value.folders[node.folder.id])}
                       </div>
                     </div>
                     {node.folder.is_expanded && node.feeds.length > 0 && (
@@ -362,10 +361,8 @@ export default function ColumnFeedList({
                               <div className="flex-grow-1 min-w-0 text-truncate">
                                 {feedNode.feed.title}
                               </div>
-                              <div className="flex-shrink-0 d-flex">
-                                <span className="ps-2 text-end opacity-50">
-                                  {count(registry.stats.value.feeds[feedNode.feed.id])}
-                                </span>
+                              <div className="flex-shrink-0 d-flex gap-1">
+                                {count(registry.stats.value.feeds[feedNode.feed.id])}
                                 {!filter.value && registry.feedErrors.value[feedNode.feed.id] && (
                                   <Tooltip label={registry.feedErrors.value[feedNode.feed.id]}>
                                     <Icon className="flex-shrink-0" name="alert-circle" />
@@ -403,10 +400,8 @@ export default function ColumnFeedList({
                     )}
                   </div>
                   <div className="flex-grow-1 min-w-0 text-truncate">{node.feed.title}</div>
-                  <div className="flex-shrink-0 d-flex">
-                    <span className="ps-2 text-end opacity-50">
-                      {count(registry.stats.value.feeds[node.feed.id])}
-                    </span>
+                  <div className="flex-shrink-0 d-flex gap-1">
+                    {count(registry.stats.value.feeds[node.feed.id])}
                     {!filter.value && registry.feedErrors.value[node.feed.id] && (
                       <Tooltip label={registry.feedErrors.value[node.feed.id]}>
                         <Icon className="flex-shrink-0" name="alert-circle" />
