@@ -1,9 +1,9 @@
-import { useComputed } from "@preact/signals";
+import { effect, untracked, useComputed } from "@preact/signals";
 import type { Signal } from "@preact/signals";
 import type { RefObject } from "preact";
-import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "preact/hooks";
 import api from "../api";
-import { scrollto, to } from "../utils";
+import { debounce, scrollto, to } from "../utils";
 import { useI18n } from "../i18n";
 import type { AppSettings } from "../models/settings";
 import type { AppRegistry } from "../models/registry";
@@ -214,6 +214,8 @@ export default function ColumnItemList({
 
   useMarkReadOnScroll(itemListRef, settings, registry, itemList);
 
+  useMarkReadOnScroll(itemListRef, settings, registry, itemList);
+
   // Load the next page when the loading indicator enters the viewport.
   // Re-runs after each page so short lists keep filling the column.
   useEffect(() => {
@@ -227,6 +229,73 @@ export default function ColumnItemList({
     io.observe(target);
     return () => io.disconnect();
   }, [itemList, itemList.items.value.length, itemList.loading.value]);
+
+  // add the new items fetched in the background only where they show up on screen or below it.
+  // added further up, they would be out of sight, and the visible entries could be pushed up out
+  // of view. the others are held back
+  const insertPendingItems = () => {
+    const el = itemListRef.current;
+    const items = itemList.items.value;
+    const pending = itemList.pending.value;
+    if (!el || !pending.length || !items.length) return;
+    const rows = el.querySelectorAll<HTMLElement>(".c-listitem");
+    if (rows.length !== items.length) return; // not rendered yet, retried on scroll
+    const viewTop = el.getBoundingClientRect().top + el.clientTop;
+    // nothing loaded is visible anymore, or the list is hidden (responsive design)
+    const all = !el.clientHeight || rows[rows.length - 1].getBoundingClientRect().bottom <= viewTop;
+
+    if (itemList.pendingGap.value) {
+      if (all || el.scrollTop === 0) itemList.reload();
+      return;
+    }
+
+    const insert = all
+      ? pending
+      : pending.filter(item => {
+          const index = items.findIndex(i => itemList.compareItems(item, i) < 0);
+          return index === -1 || rows[index].getBoundingClientRect().top >= viewTop;
+        });
+    if (!insert.length) return;
+    // keep the scroll position, so that the entries below the new items move down. browsers with
+    // scroll anchoring would keep them in place instead and move the new items out of sight
+    const scrollTop = el.scrollTop;
+    // when everything was already scrolled past, the new items are revealed instead (as articles
+    // loaded then are), they would end up out of sight above the viewport otherwise
+    const reveal = settings.values.mark_read_on_scroll.value && all;
+    itemList.insertPending(insert);
+    if (!reveal) setTimeout(() => (el.scrollTop = scrollTop), 0);
+  };
+  const insertPendingItemsRef = useRef(insertPendingItems);
+  insertPendingItemsRef.current = insertPendingItems;
+
+  useEffect(
+    () =>
+      effect(() => {
+        if (itemList.pending.value.length) untracked(() => insertPendingItemsRef.current());
+      }),
+    [itemList],
+  );
+
+  // held back items are added once the list is scrolled up to where they belong
+  const onItemListScroll = useMemo(() => debounce(() => insertPendingItemsRef.current(), 200), []);
+
+  const showPendingItems = async () => {
+    const el = itemListRef.current;
+    if (!el) return;
+    if (itemList.pendingGap.value) {
+      el.scrollTop = 0;
+      return itemList.reload();
+    }
+    const pending = itemList.pending.value;
+    const first = pending.reduce((a, b) => (itemList.compareItems(a, b) < 0 ? a : b));
+    itemList.insertPending(pending);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const row =
+      el.querySelectorAll<HTMLElement>(".c-listitem")[itemList.items.value.indexOf(first)];
+    if (!row) return;
+    const offset = row.getBoundingClientRect().top - el.getBoundingClientRect().top;
+    el.scrollTop += offset - el.clientTop - parseFloat(getComputedStyle(el).paddingTop);
+  };
 
   // Scroll to the selected item
   useLayoutEffect(() => {
@@ -448,10 +517,26 @@ export default function ColumnItemList({
         )}
       </div>
 
+      {/* new items that would be added above the visible ones. no height, so the list does not move */}
+      {itemList.pending.value.length > 0 && (
+        <div className="position-relative">
+          <button
+            type="button"
+            className="c-button-pill c-pending-items position-absolute start-50 translate-middle-x mt-2 gap-1 align-items-center"
+            onClick={showPendingItems}>
+            <Icon name="chevron-up" />
+            {t("new_articles", {
+              count: itemList.pending.value.length + (itemList.pendingGap.value ? "+" : ""),
+            })}
+          </button>
+        </div>
+      )}
+
       <div
         id="item-list-scroll"
         ref={itemListRef}
-        className="d-flex flex-column p-2 overflow-auto border-top flex-grow-1 gap-1">
+        className="d-flex flex-column p-2 overflow-auto border-top flex-grow-1 gap-1"
+        onScroll={onItemListScroll}>
         {itemList.items.value.map(item =>
           isTwoColumn ? (
             <RowExpandable

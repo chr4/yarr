@@ -4,6 +4,18 @@ import { to } from "../utils";
 import type { Feed, Folder, FeedStat, ItemStatus } from "../api-types";
 import type { TranslationKey } from "../i18n";
 
+const STATS_POLL_INTERVAL = 30 * 1000;
+
+function sameFeedStats(a: Record<number, FeedStat>, b: Record<number, FeedStat>): boolean {
+  const ids = Object.keys(b);
+  if (Object.keys(a).length !== ids.length) return false;
+  return ids.every(id => {
+    const x = a[+id];
+    const y = b[+id];
+    return !!x && x.unread === y.unread && x.starred === y.starred;
+  });
+}
+
 export interface FeedStatSummary {
   unread: number;
   starred: number;
@@ -22,6 +34,8 @@ export const RegistryModel = createModel((onError?: (err: Error, key: Translatio
   const feedErrors = signal<Record<number, string>>({});
   const loadingFeeds = signal(0);
   const refreshAvailable = signal(true);
+  // counts the changes of the feed stats on the server, e.g. new items
+  const statsUpdates = signal(0);
 
   let statsTimer: ReturnType<typeof setTimeout> | undefined;
   effect(() => () => clearTimeout(statsTimer));
@@ -81,29 +95,52 @@ export const RegistryModel = createModel((onError?: (err: Error, key: Translatio
     feeds.value = values[1];
   }
 
-  async function refreshStats() {
+  // polling in the background fails quietly, instead of telling every 30s while offline
+  async function refreshStats(quiet = false) {
     const [err, data] = await to(api.status());
     if (err) {
-      onError?.(err, "fail_load");
+      if (!quiet) onError?.(err, "fail_load");
       return;
     }
 
     loadingFeeds.value = data.running;
     refreshAvailable.value = data.refresh;
-    if (data.running) statsTimer = setTimeout(refreshStats, 500);
+    // poll while feeds are being refreshed, keeping a single polling loop
+    if (data.running && !statsTimer) {
+      statsTimer = setTimeout(() => {
+        statsTimer = undefined;
+        refreshStats();
+      }, 500);
+    }
 
-    feedStats.value = data.stats.reduce(
+    const oldStats = feedStats.value;
+    const newStats = data.stats.reduce(
       (acc, stat) => ({ ...acc, [stat.feed_id]: stat }),
       {} as Record<number, FeedStat>,
     );
+    feedStats.value = newStats;
+    if (Object.keys(oldStats).length && !sameFeedStats(oldStats, newStats)) statsUpdates.value++;
 
     const [feedErr, errors] = await to(api.feeds.list_errors());
     if (feedErr) {
-      onError?.(feedErr, "fail_load");
+      if (!quiet) onError?.(feedErr, "fail_load");
       return;
     }
     feedErrors.value = errors;
   }
+
+  // pick up feeds refreshed in the background (auto-refresh, other clients)
+  effect(() => {
+    const refreshIfVisible = () => {
+      if (document.visibilityState === "visible") refreshStats(true);
+    };
+    const timer = setInterval(refreshIfVisible, STATS_POLL_INTERVAL);
+    document.addEventListener("visibilitychange", refreshIfVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshIfVisible);
+    };
+  });
 
   return {
     feeds,
@@ -114,6 +151,7 @@ export const RegistryModel = createModel((onError?: (err: Error, key: Translatio
     feedsById,
     foldersById,
     stats,
+    statsUpdates,
     refresh,
     refreshStats,
     adjustStats,
