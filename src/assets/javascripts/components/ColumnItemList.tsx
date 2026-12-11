@@ -7,6 +7,7 @@ import { scrollto, to } from "../utils";
 import { useI18n } from "../i18n";
 import type { AppSettings } from "../models/settings";
 import type { AppRegistry } from "../models/registry";
+import type { AppColumns } from "../models/columns";
 import type { AppItemList } from "../models/itemlist";
 import type { Feed, Folder, Item } from "../api-types";
 import Drag from "./Drag";
@@ -16,12 +17,14 @@ import RelativeTime from "./RelativeTime";
 import DropdownFeed from "./DropdownFeed";
 import DropdownFolder from "./DropdownFolder";
 import ColumnItemView from "./ColumnItemView";
+import { feedListShownCollapsed } from "./ColumnFeedList";
 import type { ColumnItemViewHandle } from "./ColumnItemView";
 import { showToast } from "./Toast";
 
 interface ColumnItemListProps {
   settings: AppSettings;
   registry: AppRegistry;
+  columns: AppColumns;
   itemList: AppItemList;
 }
 
@@ -154,7 +157,12 @@ function RowExpandable({
   );
 }
 
-export default function ColumnItemList({ settings, registry, itemList }: ColumnItemListProps) {
+export default function ColumnItemList({
+  settings,
+  registry,
+  columns,
+  itemList,
+}: ColumnItemListProps) {
   const { t } = useI18n();
 
   const currentFeed = useComputed(() => {
@@ -176,10 +184,6 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
           : t("all_feeds"))
     );
   });
-
-  const resizeItemList = (w: number) => {
-    settings.update({ item_list_width: Math.min(Math.max(200, w), 700) });
-  };
 
   const isTwoColumn = settings.values.layout.value === "2column";
 
@@ -286,7 +290,8 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
     const [err] = await to(api.feeds.delete(feed.id));
     if (err) showToast({ title: "fail_save_feed", description: err }, { level: "fail" });
     else {
-      settings.values.feed.value = null;
+      // the collapsed feed list has no way to pick another feed, show all of them instead
+      settings.values.feed.value = feedListShownCollapsed(settings) ? "" : null;
       registry.refreshStats();
       registry.refresh();
     }
@@ -309,7 +314,8 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
     const [err] = await to(api.folders.delete(folder.id));
     if (err) showToast({ title: "fail_save_folder", description: err }, { level: "fail" });
     else {
-      settings.values.feed.value = null;
+      // the collapsed feed list has no way to pick another feed, show all of them instead
+      settings.values.feed.value = feedListShownCollapsed(settings) ? "" : null;
       registry.refreshStats();
       registry.refresh();
     }
@@ -321,9 +327,9 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
       className={`vh-100 position-relative d-flex flex-column border-end ${
         isTwoColumn ? "flex-grow-1" : "flex-shrink-0"
       }`}
-      style={isTwoColumn ? undefined : { width: `${settings.values.item_list_width.value}px` }}>
+      style={isTwoColumn ? undefined : { width: `${columns.itemListShownWidth.value}px` }}>
       {!isTwoColumn && (
-        <Drag width={settings.values.item_list_width.value} onResize={resizeItemList} />
+        <Drag onResize={columns.resizeItemList} onReset={() => columns.resizeItemList(300)} />
       )}
       <div className="px-2 py-1 d-flex gap-1 align-items-center">
         <Tooltip label={t("show_feeds")} className="d-md-none">

@@ -16,6 +16,7 @@ import { SettingsModel } from "../models/settings";
 import type { Theme } from "../models/settings";
 import { RegistryModel } from "../models/registry";
 import { ItemListModel } from "../models/itemlist";
+import { ColumnsModel } from "../models/columns";
 
 const THEME_COLORS: Record<string, string> = {
   night: "#0e0e0e",
@@ -43,6 +44,7 @@ export default function App() {
   const registry = useModel(() => new RegistryModel(showErrorToast));
   const itemList = useModel(() => new ItemListModel(settings, registry, showErrorToast));
   const itemModel = itemList.item;
+  const columns = useModel(() => new ColumnsModel(settings));
 
   // Theme meta tag
   const updateMetaTheme = useCallback((themeName: Theme) => {
@@ -67,6 +69,15 @@ export default function App() {
   useEffect(() => {
     setLang(settings.values.language.value);
   }, [settings.values.language.value, setLang]);
+
+  // also applied in the index template, to avoid a flash on load. logging in shows the app without
+  // reloading the page, which has the default size then
+  useEffect(() => {
+    document.documentElement.style.setProperty(
+      "--v-ui-scale",
+      String(settings.values.ui_size.value),
+    );
+  }, [settings.values.ui_size.value]);
 
   // Keep document title in sync with unread count
   useEffect(() => {
@@ -123,12 +134,18 @@ export default function App() {
       <ColumnFeedList
         settings={settings}
         registry={registry}
+        columns={columns}
         selectedFeedId={itemModel.selectedFeedId}
         requiresAuth={Boolean(window.app?.requiresAuth)}
         handleRef={feedListRef}
         onShowShortcuts={() => (showModal.value = "shortcuts")}
       />
-      <ColumnItemList settings={settings} registry={registry} itemList={itemList} />
+      <ColumnItemList
+        settings={settings}
+        registry={registry}
+        columns={columns}
+        itemList={itemList}
+      />
       <ColumnItemView
         settings={settings}
         registry={registry}

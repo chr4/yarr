@@ -40,11 +40,13 @@ export interface Settings {
   filter: string;
   feed: string;
   feed_list_width: number;
+  feed_list_collapsed: boolean;
   item_list_width: number;
   sort_newest_first: boolean;
   theme_name: string;
   theme_font: string;
   theme_size: number;
+  ui_size: number;
   refresh_rate: number;
   language: string;
   layout: string;
@@ -136,11 +138,13 @@ export interface SettingsUpdateData {
   filter?: string;
   feed?: string;
   feed_list_width?: number;
+  feed_list_collapsed?: boolean;
   item_list_width?: number;
   sort_newest_first?: boolean;
   theme_name?: string;
   theme_font?: string;
   theme_size?: number;
+  ui_size?: number;
   refresh_rate?: number;
   language?: string;
   layout?: string;

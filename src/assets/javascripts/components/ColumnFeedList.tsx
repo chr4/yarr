@@ -4,8 +4,10 @@ import { useSignal, useComputed } from "@preact/signals";
 import api from "../api";
 import { scrollto, to } from "../utils";
 import { useI18n } from "../i18n";
+import { validUISize } from "../models/settings";
 import type { AppSettings } from "../models/settings";
 import type { AppRegistry } from "../models/registry";
+import type { AppColumns } from "../models/columns";
 import type { DropdownHandle } from "./Dropdown";
 import type { Feed, Folder } from "../api-types";
 import Drag from "./Drag";
@@ -32,6 +34,7 @@ type FeedTreeNode = TreeFolderNode | TreeFeedNode;
 interface ColumnFeedListProps {
   settings: AppSettings;
   registry: AppRegistry;
+  columns: AppColumns;
   selectedFeedId: Signal<number | null>;
   requiresAuth: boolean;
   handleRef: { current: ColumnFeedListHandle | null };
@@ -42,9 +45,14 @@ export interface ColumnFeedListHandle {
   navigate: (dir: number) => void;
 }
 
+// the feed list is collapsed only in the desktop layout
+export const feedListShownCollapsed = (settings: AppSettings) =>
+  settings.values.feed_list_collapsed.value && window.matchMedia("(min-width: 992px)").matches;
+
 export default function ColumnFeedList({
   settings,
   registry,
+  columns,
   selectedFeedId,
   requiresAuth,
   handleRef,
@@ -65,10 +73,6 @@ export default function ColumnFeedList({
     const [type, guid] = (settings.values.feed.value || "").split(":", 2);
     return type === "folder" ? registry.foldersById.value[Number(guid)] || null : null;
   });
-
-  const resizeFeedList = (w: number) => {
-    settings.update({ feed_list_width: Math.min(Math.max(200, w), 700) });
-  };
 
   const mustHideFolder = (folder: Folder) =>
     Boolean(
@@ -218,17 +222,23 @@ export default function ColumnFeedList({
   return (
     <div
       id="col-feed-list"
-      className="vh-100 position-relative d-flex flex-column border-end flex-shrink-0"
-      style={{ width: `${settings.values.feed_list_width.value}px` }}>
-      <Drag width={settings.values.feed_list_width.value} onResize={resizeFeedList} />
-      <div className="px-2 py-1 d-flex justify-content-between gap-2">
+      className={`vh-100 position-relative d-flex flex-column border-end flex-shrink-0 ${
+        settings.values.feed_list_collapsed.value ? "is-collapsed" : ""
+      }`}
+      style={{ width: `${columns.feedListShownWidth.value}px` }}>
+      <Drag onResize={columns.resizeFeedList} onReset={columns.resetFeedList} />
+      <div className="feed-list-header px-2 py-1 d-flex justify-content-between gap-2">
         <DropdownApp
           settings={settings}
+          onUISizeChange={size => {
+            // the shown column widths follow, with their minimums growing with the size
+            settings.update({ ui_size: validUISize(size) });
+          }}
           onShowShortcuts={onShowShortcuts}
           requiresAuth={requiresAuth}
           onLogout={logout}
         />
-        <div class="d-flex flex-row gap-1">
+        <div class="feed-list-filters d-flex flex-row gap-1">
           <Tooltip label={t("unread")}>
             <button
               type="button"
@@ -266,12 +276,17 @@ export default function ColumnFeedList({
           refreshAvailable={registry.refreshAvailable.value}
           onFetchAllFeeds={fetchAllFeeds}
           onImportOPML={importOPML}
-          onShowNewFeed={() => (showNewFeed.value = true)}
+          onShowNewFeed={() => {
+            if (feedListShownCollapsed(settings)) {
+              settings.update({ feed_list_collapsed: false });
+            }
+            showNewFeed.value = true;
+          }}
         />
       </div>
       <div class="d-flex flex-column overflow-auto border-top flex-grow-1">
         {showNewFeed.value && (
-          <div className="px-2 py-3 overflow-auto flex-shrink-0 border-bottom">
+          <div className="feed-list-new-feed px-2 py-3 overflow-auto flex-shrink-0 border-bottom">
             <NewFeed
               folderId={currentFeed.value?.folder_id ?? currentFolder.value?.id ?? null}
               onCancel={() => (showNewFeed.value = false)}
@@ -427,7 +442,7 @@ export default function ColumnFeedList({
       </div>
 
       {registry.loadingFeeds.value > 0 && (
-        <div className="px-2 py-1 d-flex align-items-center border-top flex-shrink-0">
+        <div className="feed-list-loading px-2 py-1 d-flex align-items-center border-top flex-shrink-0">
           <span className="c-spinner mx-2" />
           <span className="text-truncate cursor-default user-select-none">
             {t("refreshing_progress", { count: registry.loadingFeeds.value })}
