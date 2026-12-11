@@ -20,6 +20,7 @@ import ColumnItemView from "./ColumnItemView";
 import { feedListShownCollapsed } from "./ColumnFeedList";
 import type { ColumnItemViewHandle } from "./ColumnItemView";
 import { showToast } from "./Toast";
+import { useMarkReadOnScroll } from "../markreadonscroll";
 
 interface ColumnItemListProps {
   settings: AppSettings;
@@ -69,7 +70,10 @@ function Row({ item, selected, feedTitle, feedIcon, language, rowRef }: RowProps
   return (
     <a
       ref={selected.value === item.id ? rowRef : undefined}
-      className="c-listitem d-flex flex-column user-select-none"
+      data-id={item.id}
+      className={`c-listitem d-flex flex-column user-select-none ${
+        item.status === "read" ? "is-read" : ""
+      }`}
       href={item.link || undefined}
       target="_blank"
       rel="noopener noreferrer"
@@ -116,7 +120,10 @@ function RowExpandable({
     <div className="c-listwrap">
       <a
         ref={selected.value === item.id ? rowRef : undefined}
-        className="c-listitem d-flex flex-column user-select-none"
+        data-id={item.id}
+        className={`c-listitem d-flex flex-column user-select-none ${
+          item.status === "read" ? "is-read" : ""
+        }`}
         href={item.link || undefined}
         target="_blank"
         rel="noopener noreferrer"
@@ -191,6 +198,8 @@ export default function ColumnItemList({
   const spinnerRef = useRef<HTMLDivElement>(null);
   const itemViewRef = useRef<ColumnItemViewHandle>(null);
   const selectedRef = useRef<HTMLAnchorElement | null>(null);
+
+  useMarkReadOnScroll(itemListRef, settings, registry, itemList);
 
   // Load the next page when the loading indicator enters the viewport.
   // Re-runs after each page so short lists keep filling the column.
@@ -453,6 +462,10 @@ export default function ColumnItemList({
             className={`text-center my-3 ${!itemList.items.value.length ? "show-delayed" : ""}`}>
             <span className="c-spinner" />
           </div>
+        )}
+        {/* extra room, so that even the last article can be scrolled out of view */}
+        {settings.values.mark_read_on_scroll.value && itemList.items.value.length > 0 && (
+          <div className="flex-shrink-0" style={{ flexBasis: "calc(100% + 1rem)" }} />
         )}
       </div>
 

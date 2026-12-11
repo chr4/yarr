@@ -172,6 +172,7 @@ type Settings struct {
 	UISize            float64 `json:"ui_size"`
 	RefreshRate       int64   `json:"refresh_rate"`
 	Language          string  `json:"language"`
+	MarkReadOnScroll  bool    `json:"mark_read_on_scroll"`
 	Layout            string  `json:"layout"`
 }
 
@@ -200,6 +201,7 @@ type UpdateSettingsParams struct {
 	UISize            *float64 `json:"ui_size"`
 	RefreshRate       *int64   `json:"refresh_rate"`
 	Language          *string  `json:"language"`
+	MarkReadOnScroll  *bool    `json:"mark_read_on_scroll"`
 	Layout            *string  `json:"layout"`
 }
 
@@ -217,6 +219,7 @@ func (s Settings) Map() map[string]any {
 		"ui_size":             s.UISize,
 		"refresh_rate":        s.RefreshRate,
 		"language":            s.Language,
+		"mark_read_on_scroll": s.MarkReadOnScroll,
 		"layout":              s.Layout,
 	}
 }
@@ -235,6 +238,7 @@ func SettingsDefault() Settings {
 		UISize:            1,
 		RefreshRate:       0,
 		Language:          "en",
+		MarkReadOnScroll:  false,
 		Layout:            "3column",
 	}
 }
