@@ -9,6 +9,7 @@ import type { AppSettings } from "../models/settings";
 import type { AppRegistry } from "../models/registry";
 import type { AppColumns } from "../models/columns";
 import type { AppItemList } from "../models/itemlist";
+import type { AppFilters } from "../models/filters";
 import type { Feed, Folder, Item } from "../api-types";
 import Drag from "./Drag";
 import Icon from "./Icon";
@@ -27,6 +28,7 @@ interface ColumnItemListProps {
   registry: AppRegistry;
   columns: AppColumns;
   itemList: AppItemList;
+  filters: AppFilters;
 }
 
 interface RowProps {
@@ -42,6 +44,7 @@ interface RowExpandableProps extends RowProps {
   itemList: AppItemList;
   registry: AppRegistry;
   settings: AppSettings;
+  filters: AppFilters;
   handleRef: { current: ColumnItemViewHandle | null };
 }
 
@@ -111,6 +114,7 @@ function RowExpandable({
   itemList,
   registry,
   settings,
+  filters,
   handleRef,
   rowRef,
 }: RowExpandableProps) {
@@ -155,6 +159,7 @@ function RowExpandable({
             itemList={itemList}
             registry={registry}
             settings={settings}
+            filters={filters}
             handleRef={handleRef}
             show="inline"
           />
@@ -169,6 +174,7 @@ export default function ColumnItemList({
   registry,
   columns,
   itemList,
+  filters,
 }: ColumnItemListProps) {
   const { t } = useI18n();
 
@@ -458,6 +464,7 @@ export default function ColumnItemList({
               itemList={itemList}
               registry={registry}
               settings={settings}
+              filters={filters}
               handleRef={itemViewRef}
               rowRef={selectedRef}
             />

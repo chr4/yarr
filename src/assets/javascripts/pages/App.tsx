@@ -9,13 +9,16 @@ import ToastContainer, { showToast } from "../components/Toast";
 import ColumnItemView from "../components/ColumnItemView";
 import type { ColumnItemViewHandle } from "../components/ColumnItemView";
 import ColumnItemList from "../components/ColumnItemList";
+import Drag from "../components/Drag";
 import ColumnFeedList from "../components/ColumnFeedList";
+import Filters from "../components/Filters";
 import type { ColumnFeedListHandle } from "../components/ColumnFeedList";
 import { setupKeybindings, KeyActions } from "../key";
 import { SettingsModel } from "../models/settings";
 import type { Theme } from "../models/settings";
 import { RegistryModel } from "../models/registry";
 import { ItemListModel } from "../models/itemlist";
+import { FiltersModel } from "../models/filters";
 import { ColumnsModel } from "../models/columns";
 
 const THEME_COLORS: Record<string, string> = {
@@ -44,6 +47,7 @@ export default function App() {
   const registry = useModel(() => new RegistryModel(showErrorToast));
   const itemList = useModel(() => new ItemListModel(settings, registry, showErrorToast));
   const itemModel = itemList.item;
+  const filters = useModel(() => new FiltersModel(settings, registry, itemList, showErrorToast));
   const columns = useModel(() => new ColumnsModel(settings));
 
   // Theme meta tag
@@ -130,10 +134,14 @@ export default function App() {
   const view = !isTwoColumn && itemSelected ? "item" : feedSelected ? "itemlist" : "feedlist";
 
   return (
-    <div className="d-flex" data-layout={layout} data-active={view}>
+    <div
+      className={`d-flex ${filters.show.value ? "filters-open" : ""}`}
+      data-layout={layout}
+      data-active={view}>
       <ColumnFeedList
         settings={settings}
         registry={registry}
+        filters={filters}
         columns={columns}
         selectedFeedId={itemModel.selectedFeedId}
         requiresAuth={Boolean(window.app?.requiresAuth)}
@@ -145,14 +153,32 @@ export default function App() {
         registry={registry}
         columns={columns}
         itemList={itemList}
+        filters={filters}
       />
       <ColumnItemView
         settings={settings}
         registry={registry}
         itemList={itemList}
+        filters={filters}
         handleRef={itemViewRef}
         show={isTwoColumn ? "none" : "full"}
       />
+      {filters.show.value && (
+        <Filters
+          filters={filters.list.value}
+          feeds={registry.feeds.value}
+          folders={registry.folders.value}
+          feedsById={registry.feedsById.value}
+          listWidth={columns.itemListShownWidth.value}
+          language={settings.values.language.value}
+          draft={filters.draft.value}
+          onChanged={filters.changed}
+          onClose={filters.close}
+          listHandle={
+            <Drag onResize={columns.resizeItemList} onReset={() => columns.resizeItemList(300)} />
+          }
+        />
+      )}
       <Modal open={showModal.value !== ""} onHide={() => (showModal.value = "")}>
         <button
           type="button"

@@ -7,6 +7,7 @@ import { useI18n } from "../i18n";
 import { validUISize } from "../models/settings";
 import type { AppSettings } from "../models/settings";
 import type { AppRegistry } from "../models/registry";
+import type { AppFilters } from "../models/filters";
 import type { AppColumns } from "../models/columns";
 import type { DropdownHandle } from "./Dropdown";
 import type { Feed, Folder } from "../api-types";
@@ -34,6 +35,7 @@ type FeedTreeNode = TreeFolderNode | TreeFeedNode;
 interface ColumnFeedListProps {
   settings: AppSettings;
   registry: AppRegistry;
+  filters: AppFilters;
   columns: AppColumns;
   selectedFeedId: Signal<number | null>;
   requiresAuth: boolean;
@@ -52,6 +54,7 @@ export const feedListShownCollapsed = (settings: AppSettings) =>
 export default function ColumnFeedList({
   settings,
   registry,
+  filters,
   columns,
   selectedFeedId,
   requiresAuth,
@@ -195,6 +198,17 @@ export default function ColumnFeedList({
     else document.location.reload();
   };
 
+  // also leaves the filters when picking the feed that is already selected
+  const selectFeed = (val: string) => {
+    filters.close();
+    settings.update({ feed: val });
+  };
+
+  const setFilter = (val: "" | "unread" | "starred") => {
+    filters.close();
+    settings.update({ filter: val });
+  };
+
   const navigateToFeed = useCallback((dir: number) => {
     const list: string[] = [""];
     for (const node of feedTree.value) {
@@ -252,7 +266,7 @@ export default function ColumnFeedList({
               className="c-button-pill"
               aria-label={t("unread")}
               aria-pressed={settings.values.filter.value === "unread"}
-              onClick={() => settings.update({ filter: "unread" })}>
+              onClick={() => setFilter("unread")}>
               <Icon name="circle-full" />
             </button>
           </Tooltip>
@@ -262,7 +276,7 @@ export default function ColumnFeedList({
               className="c-button-pill"
               aria-label={t("starred")}
               aria-pressed={settings.values.filter.value === "starred"}
-              onClick={() => settings.update({ filter: "starred" })}>
+              onClick={() => setFilter("starred")}>
               <Icon name="star-full" />
             </button>
           </Tooltip>
@@ -272,7 +286,7 @@ export default function ColumnFeedList({
               className="c-button-pill"
               aria-label={t("all")}
               aria-pressed={settings.values.filter.value === ""}
-              onClick={() => settings.update({ filter: "" })}>
+              onClick={() => setFilter("")}>
               <Icon name="assorted" />
             </button>
           </Tooltip>
@@ -314,7 +328,7 @@ export default function ColumnFeedList({
               className="c-listitem d-flex user-select-none gap-2"
               role="radio"
               aria-checked={feed.value === ""}
-              onClick={() => settings.update({ feed: "" })}>
+              onClick={() => selectFeed("")}>
               <div className="flex-shrink-0 d-flex">
                 <Icon name="layers" />
               </div>
@@ -333,7 +347,7 @@ export default function ColumnFeedList({
                       className="c-listitem d-flex user-select-none gap-2"
                       role="radio"
                       aria-checked={isSelected}
-                      onClick={() => settings.update({ feed: folderKey })}>
+                      onClick={() => selectFeed(folderKey)}>
                       <div className="flex-shrink-0 d-flex">
                         <div
                           onClick={e => {
@@ -360,7 +374,7 @@ export default function ColumnFeedList({
                               className="c-listitem d-flex user-select-none gap-2"
                               role="radio"
                               aria-checked={feed.value === feedKey}
-                              onClick={() => settings.update({ feed: feedKey })}>
+                              onClick={() => selectFeed(feedKey)}>
                               <div className="flex-shrink-0 d-flex align-items-center">
                                 {!feedNode.feed.icon ? (
                                   <Icon className="flex-shrink-0" name="rss" />
@@ -401,7 +415,7 @@ export default function ColumnFeedList({
                   className="c-listitem d-flex user-select-none gap-2"
                   role="radio"
                   aria-checked={feed.value === feedKey}
-                  onClick={() => settings.update({ feed: feedKey })}>
+                  onClick={() => selectFeed(feedKey)}>
                   <div className="flex-shrink-0 d-flex">
                     {!node.feed.icon ? (
                       <Icon className="flex-shrink-0" name="rss" />
@@ -438,6 +452,18 @@ export default function ColumnFeedList({
           </span>
         </div>
       )}
+      <Tooltip label={t("filters")} className="flex-shrink-0">
+        <button
+          type="button"
+          className="c-listitem filters-entry d-flex align-items-center gap-2 border-0 border-top rounded-0 flex-grow-1 user-select-none"
+          role="radio"
+          aria-checked={filters.show.value}
+          onClick={() => filters.open()}>
+          <Icon name="filter" />
+          <span className="flex-grow-1 text-start text-truncate">{t("filters")}</span>
+          {filters.hidden.value > 0 && <span className="opacity-50">{filters.hidden.value}</span>}
+        </button>
+      </Tooltip>
     </div>
   );
 }

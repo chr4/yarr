@@ -5,6 +5,7 @@ import { useI18n } from "../i18n";
 import type { AppSettings } from "../models/settings";
 import type { AppRegistry } from "../models/registry";
 import type { AppItemList } from "../models/itemlist";
+import type { AppFilters } from "../models/filters";
 import { classNames, dateTimeString, to } from "../utils";
 import Dropdown from "./Dropdown";
 import Icon from "./Icon";
@@ -21,6 +22,7 @@ interface ColumnItemProps {
   itemList: AppItemList;
   registry: AppRegistry;
   settings: AppSettings;
+  filters: AppFilters;
   handleRef: { current: ColumnItemViewHandle | null };
   show: "full" | "inline" | "none";
 }
@@ -29,6 +31,7 @@ export default function ColumnItemView({
   itemList,
   registry,
   settings,
+  filters,
   handleRef,
   show,
 }: ColumnItemProps) {
@@ -105,6 +108,16 @@ export default function ColumnItemView({
   const contentAudios = (item.media_links || []).filter(l => l.type === "audio");
   const contentVideos = (item.media_links || []).filter(l => l.type === "video");
   const htmlContent = readabilityContent.value || item.content || "";
+
+  // start from the selected words, if any, or else from the whole title
+  const filterSimilar = () => {
+    const selection = window.getSelection();
+    const selected =
+      selection && contentRef.current?.contains(selection.anchorNode)
+        ? selection.toString().trim()
+        : "";
+    filters.similar(item, selected);
+  };
 
   return (
     <div
@@ -214,6 +227,15 @@ export default function ColumnItemView({
             aria-label={t("open_link")}>
             <Icon name="external-link" />
           </a>
+        </Tooltip>
+        <Tooltip label={t("filter_similar")}>
+          <button
+            type="button"
+            className="c-button-pill"
+            aria-label={t("filter_similar")}
+            onClick={filterSimilar}>
+            <Icon name="filter" />
+          </button>
         </Tooltip>
 
         <div className="flex-grow-1" />
