@@ -207,8 +207,11 @@ export default function ColumnItemList({ settings, registry, itemList }: ColumnI
     // keep the scroll position, so that the entries below the new items move down. browsers with
     // scroll anchoring would keep them in place instead and move the new items out of sight
     const scrollTop = el.scrollTop;
+    // when everything was already scrolled past, the new items are revealed instead (as articles
+    // loaded then are), they would end up out of sight above the viewport otherwise
+    const reveal = settings.values.mark_read_on_scroll.value && all;
     itemList.insertPending(insert);
-    setTimeout(() => (el.scrollTop = scrollTop), 0);
+    if (!reveal) setTimeout(() => (el.scrollTop = scrollTop), 0);
   };
   const insertPendingItemsRef = useRef(insertPendingItems);
   insertPendingItemsRef.current = insertPendingItems;
